@@ -1,0 +1,43 @@
+rules:
+- id: error-message-disclosure
+  patterns:
+  - pattern-either:
+    - pattern: |
+        http.Error($W, $ERR.Error(), ...)
+    - pattern: |
+        fmt.Fprintf($W, ..., $ERR.Error(), ...)
+    - pattern: |
+        $W.Write([]byte($ERR.Error()))
+    - patterns:
+      - pattern: |
+          $W.Write([]byte($MSG))
+      - pattern-inside: |
+          $MSG := $ERR.Error()
+          ...
+  message: >-
+    Detected potential information disclosure through error messages. Detailed error
+    messages sent directly to HTTP responses may expose sensitive information such
+    as database schema, file paths, stack traces, or internal system details to attackers.
+    This information can be used to plan further attacks. Instead, log detailed errors
+    server-side and return generic error messages to users (e.g., "An error occurred.
+    Please contact support.").
+  metadata:
+    cwe:
+    - "CWE-209: Generation of Error Message Containing Sensitive Information"
+    - "CWE-200: Exposure of Sensitive Information to an Unauthorized Actor"
+    owasp:
+    - A04:2021 - Insecure Design
+    - A05:2021 - Security Misconfiguration
+    references:
+    - https://cwe.mitre.org/data/definitions/209.html
+    - https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html
+    category: security
+    technology:
+    - go
+    confidence: MEDIUM
+    subcategory:
+    - vuln
+    likelihood: MEDIUM
+    impact: LOW
+  severity: WARNING
+  languages: [go]

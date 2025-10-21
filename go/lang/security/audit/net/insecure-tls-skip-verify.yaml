@@ -1,0 +1,42 @@
+rules:
+- id: insecure-tls-skip-verify
+  patterns:
+  - pattern-either:
+    - pattern: |
+        &tls.Config{..., InsecureSkipVerify: true, ...}
+    - patterns:
+      - pattern: |
+          $CONFIG.InsecureSkipVerify = true
+      - pattern-inside: |
+          $CONFIG := &tls.Config{...}
+          ...
+  message: >-
+    Detected TLS certificate validation being disabled by setting 'InsecureSkipVerify'
+    to true. This makes the application vulnerable to man-in-the-middle (MITM) attacks
+    as it will accept any certificate, including self-signed or expired certificates
+    from attackers. Never disable certificate validation in production code. If you
+    need to work with self-signed certificates during development, use a proper certificate
+    authority or add specific certificates to the trusted certificate pool instead.
+  metadata:
+    cwe:
+    - "CWE-295: Improper Certificate Validation"
+    - "CWE-297: Improper Validation of Certificate with Host Mismatch"
+    owasp:
+    - A02:2021 - Cryptographic Failures
+    - A07:2021 - Identification and Authentication Failures
+    references:
+    - https://golang.org/pkg/crypto/tls/
+    - https://cwe.mitre.org/data/definitions/295.html
+    - https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Protection_Cheat_Sheet.html
+    category: security
+    technology:
+    - go
+    confidence: HIGH
+    subcategory:
+    - vuln
+    likelihood: MEDIUM
+    impact: HIGH
+    cwe2022-top25: true
+    cwe2021-top25: true
+  severity: ERROR
+  languages: [go]

@@ -1,0 +1,46 @@
+rules:
+- id: insecure-random
+  patterns:
+  - pattern-either:
+    - pattern: rand.Int()
+    - pattern: rand.Int31()
+    - pattern: rand.Int31n(...)
+    - pattern: rand.Int63()
+    - pattern: rand.Int63n(...)
+    - pattern: rand.Intn(...)
+    - pattern: rand.Float32()
+    - pattern: rand.Float64()
+    - pattern: rand.Read(...)
+    - pattern: rand.Uint32()
+    - pattern: rand.Uint64()
+  - pattern-inside: |
+      import "math/rand"
+      ...
+  - pattern-not-inside: |
+      import "crypto/rand"
+      ...
+  message: >-
+    Detected use of 'math/rand' for random number generation. The 'math/rand' package
+    uses a deterministic pseudorandom number generator that is not cryptographically
+    secure and should not be used for security-sensitive operations such as generating
+    tokens, session IDs, passwords, or cryptographic keys. Use 'crypto/rand' instead
+    for cryptographically secure random number generation.
+  metadata:
+    cwe:
+    - "CWE-338: Use of Cryptographically Weak Pseudo-Random Number Generator (PRNG)"
+    owasp:
+    - A02:2021 - Cryptographic Failures
+    references:
+    - https://golang.org/pkg/crypto/rand/
+    - https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html
+    category: security
+    technology:
+    - go
+    confidence: HIGH
+    subcategory:
+    - vuln
+    likelihood: MEDIUM
+    impact: HIGH
+    cwe2022-top25: true
+  severity: WARNING
+  languages: [go]

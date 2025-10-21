@@ -1,0 +1,78 @@
+rules:
+- id: path-traversal
+  mode: taint
+  pattern-sources:
+  - label: USER_INPUT
+    patterns:
+    - pattern-either:
+      - pattern: |
+          ($REQ : *http.Request).URL.Query().Get(...)
+      - pattern: |
+          ($REQ : *http.Request).FormValue(...)
+      - pattern: |
+          ($REQ : *http.Request).PostFormValue(...)
+      - pattern: |
+          ($REQ : http.Request).URL.Query().Get(...)
+      - pattern: |
+          ($REQ : http.Request).FormValue(...)
+      - pattern: |
+          ($REQ : http.Request).PostFormValue(...)
+      - pattern: |
+          ($REQ : *http.Request).URL.Path
+      - pattern: |
+          ($REQ : http.Request).URL.Path
+  - label: SANITIZED
+    requires: USER_INPUT
+    patterns:
+    - pattern-either:
+      - pattern: filepath.Clean($INPUT)
+      - pattern: filepath.Base($INPUT)
+  pattern-sinks:
+  - requires: USER_INPUT and not SANITIZED
+    patterns:
+    - pattern-either:
+      - pattern: os.Open($PATH)
+      - pattern: os.OpenFile($PATH, ...)
+      - pattern: os.Create($PATH)
+      - pattern: ioutil.ReadFile($PATH)
+      - pattern: ioutil.WriteFile($PATH, ...)
+      - pattern: os.ReadFile($PATH)
+      - pattern: os.WriteFile($PATH, ...)
+      - pattern: os.Remove($PATH)
+      - pattern: os.RemoveAll($PATH)
+      - pattern: os.Stat($PATH)
+      - pattern: os.Mkdir($PATH, ...)
+      - pattern: os.MkdirAll($PATH, ...)
+    - focus-metavariable: $PATH
+  message: >-
+    Detected a potential path traversal vulnerability. User-controlled input is used
+    to construct a file path without proper sanitization. This could allow an attacker
+    to access files outside the intended directory by using special characters like
+    '../' in the path. Use 'filepath.Clean' to normalize the path and validate that
+    it's within the expected directory. Consider using 'filepath.Base' to extract
+    only the filename, or implement allowlist validation for allowed paths.
+  metadata:
+    cwe:
+    - "CWE-22: Improper Limitation of a Pathname to a Restricted Directory ('Path Traversal')"
+    - "CWE-23: Relative Path Traversal"
+    owasp:
+    - A01:2021 - Broken Access Control
+    - A03:2021 - Injection
+    references:
+    - https://cwe.mitre.org/data/definitions/22.html
+    - https://owasp.org/www-community/attacks/Path_Traversal
+    - https://golang.org/pkg/path/filepath/
+    category: security
+    technology:
+    - go
+    confidence: HIGH
+    subcategory:
+    - vuln
+    likelihood: HIGH
+    impact: HIGH
+    cwe2022-top25: true
+    cwe2021-top25: true
+  severity: ERROR
+  languages: [go]
+  options:
+    interfile: true

@@ -1,0 +1,49 @@
+rules:
+- id: deprecated-crypto-functions
+  patterns:
+  - pattern-either:
+    - patterns:
+      - pattern-inside: |
+          import "crypto/x509"
+          ...
+      - pattern: x509.NewCertPool()
+      - pattern-not-inside: |
+          $POOL := x509.NewCertPool()
+          ...
+          $POOL.AppendCertsFromPEM(...)
+          ...
+    - patterns:
+      - pattern: rsa.EncryptPKCS1v15(...)
+      - pattern-inside: |
+          import "crypto/rsa"
+          ...
+    - patterns:
+      - pattern: rsa.SignPKCS1v15(...)
+      - pattern-inside: |
+          import "crypto/rsa"
+          ...
+  message: >-
+    Detected use of deprecated or weak cryptographic function. 'rsa.EncryptPKCS1v15'
+    and 'rsa.SignPKCS1v15' are deprecated in favor of OAEP and PSS schemes which
+    provide better security. Use 'rsa.EncryptOAEP' for encryption and 'rsa.SignPSS'
+    for signing instead. These newer functions provide stronger security guarantees
+    against various attacks.
+  metadata:
+    cwe:
+    - "CWE-327: Use of a Broken or Risky Cryptographic Algorithm"
+    - "CWE-326: Inadequate Encryption Strength"
+    owasp:
+    - A02:2021 - Cryptographic Failures
+    references:
+    - https://golang.org/pkg/crypto/rsa/
+    - https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html
+    category: security
+    technology:
+    - go
+    confidence: MEDIUM
+    subcategory:
+    - vuln
+    likelihood: MEDIUM
+    impact: MEDIUM
+  severity: WARNING
+  languages: [go]

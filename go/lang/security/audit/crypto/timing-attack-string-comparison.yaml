@@ -1,0 +1,44 @@
+rules:
+- id: timing-attack-string-comparison
+  patterns:
+  - pattern-either:
+    - patterns:
+      - pattern-either:
+        - pattern: $SECRET == $INPUT
+        - pattern: $INPUT == $SECRET
+        - pattern: $SECRET != $INPUT
+        - pattern: $INPUT != $SECRET
+        - pattern: strings.Compare($SECRET, $INPUT)
+        - pattern: strings.Compare($INPUT, $SECRET)
+      - metavariable-regex:
+          metavariable: $SECRET
+          regex: .*(token|secret|password|apikey|api_key|key|hash|signature|auth|credential|passwd).*
+  - pattern-not-inside: |
+      import "crypto/subtle"
+      ...
+  message: >-
+    Detected a timing attack vulnerability. String comparison of sensitive data
+    (tokens, passwords, secrets, etc.) using '==' or 'strings.Compare' is vulnerable
+    to timing attacks. An attacker can measure the time it takes to compare strings
+    and deduce information about the secret value. Use 'subtle.ConstantTimeCompare'
+    from the 'crypto/subtle' package for constant-time comparison of sensitive data.
+  metadata:
+    cwe:
+    - "CWE-208: Observable Timing Discrepancy"
+    - "CWE-203: Observable Discrepancy"
+    owasp:
+    - A02:2021 - Cryptographic Failures
+    references:
+    - https://golang.org/pkg/crypto/subtle/
+    - https://codahale.com/a-lesson-in-timing-attacks/
+    - https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html
+    category: security
+    technology:
+    - go
+    confidence: MEDIUM
+    subcategory:
+    - vuln
+    likelihood: LOW
+    impact: MEDIUM
+  severity: WARNING
+  languages: [go]

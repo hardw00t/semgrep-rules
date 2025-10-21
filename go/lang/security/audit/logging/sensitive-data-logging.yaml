@@ -1,0 +1,51 @@
+rules:
+- id: sensitive-data-logging
+  patterns:
+  - pattern-either:
+    - patterns:
+      - pattern-either:
+        - pattern: log.Print($MSG, ..., $VAR, ...)
+        - pattern: log.Println($MSG, ..., $VAR, ...)
+        - pattern: log.Printf($FMT, ..., $VAR, ...)
+        - pattern: fmt.Println($MSG, ..., $VAR, ...)
+        - pattern: fmt.Printf($FMT, ..., $VAR, ...)
+      - metavariable-regex:
+          metavariable: $VAR
+          regex: .*(password|passwd|pwd|secret|token|apikey|api_key|private_key|privatekey|access_key|accesskey|secret_key|secretkey|auth|credential|bearer|ssn|social_security|credit_card|creditcard|cvv).*
+    - patterns:
+      - pattern-either:
+        - pattern: log.Print("...$KEYWORD...", ...)
+        - pattern: log.Println("...$KEYWORD...", ...)
+        - pattern: log.Printf("...$KEYWORD...", ...)
+        - pattern: fmt.Println("...$KEYWORD...", ...)
+        - pattern: fmt.Printf("...$KEYWORD...", ...)
+      - metavariable-regex:
+          metavariable: $KEYWORD
+          regex: .*(password|passwd|pwd|secret|token|apikey|api_key|private_key|access_key|secret_key|auth|credential|bearer|ssn|credit.?card|cvv).*
+  message: >-
+    Detected potential logging of sensitive data. Logging sensitive information such
+    as passwords, tokens, API keys, credit card numbers, or personal identifiable
+    information (PII) can lead to data exposure. Logs are often stored in multiple
+    locations, transmitted to log aggregation services, and may be accessible to
+    unauthorized personnel. Never log sensitive data. If you must log related information
+    for debugging, use placeholder values or hash/redact the sensitive portions.
+  metadata:
+    cwe:
+    - "CWE-532: Insertion of Sensitive Information into Log File"
+    - "CWE-200: Exposure of Sensitive Information to an Unauthorized Actor"
+    owasp:
+    - A09:2021 - Security Logging and Monitoring Failures
+    - A04:2021 - Insecure Design
+    references:
+    - https://cwe.mitre.org/data/definitions/532.html
+    - https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html
+    category: security
+    technology:
+    - go
+    confidence: MEDIUM
+    subcategory:
+    - vuln
+    likelihood: MEDIUM
+    impact: MEDIUM
+  severity: WARNING
+  languages: [go]

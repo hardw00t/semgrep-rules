@@ -1,0 +1,49 @@
+rules:
+- id: weak-cipher-suites
+  patterns:
+  - pattern-either:
+    - pattern: |
+        tls.TLS_RSA_WITH_RC4_128_SHA
+    - pattern: |
+        tls.TLS_RSA_WITH_3DES_EDE_CBC_SHA
+    - pattern: |
+        tls.TLS_ECDHE_RSA_WITH_RC4_128_SHA
+    - pattern: |
+        tls.TLS_ECDHE_ECDSA_WITH_RC4_128_SHA
+    - pattern: |
+        tls.TLS_RSA_WITH_AES_128_CBC_SHA
+    - pattern: |
+        tls.TLS_RSA_WITH_AES_256_CBC_SHA
+    - pattern: |
+        tls.TLS_ECDHE_RSA_WITH_3DES_EDE_CBC_SHA
+    - pattern: |
+        tls.TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA
+    - pattern: |
+        tls.TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA
+  message: >-
+    Detected use of weak or insecure TLS cipher suite. The cipher suite uses outdated
+    or vulnerable cryptographic algorithms such as RC4, 3DES, or CBC mode ciphers
+    that are susceptible to attacks like BEAST, POODLE, and Lucky13. Modern applications
+    should use AEAD cipher suites with GCM or ChaCha20-Poly1305. Recommended cipher
+    suites include TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384, TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
+    or TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305.
+  metadata:
+    cwe:
+    - "CWE-327: Use of a Broken or Risky Cryptographic Algorithm"
+    - "CWE-326: Inadequate Encryption Strength"
+    owasp:
+    - A02:2021 - Cryptographic Failures
+    references:
+    - https://golang.org/pkg/crypto/tls/
+    - https://ciphersuite.info/
+    - https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Protection_Cheat_Sheet.html
+    category: security
+    technology:
+    - go
+    confidence: HIGH
+    subcategory:
+    - vuln
+    likelihood: MEDIUM
+    impact: HIGH
+  severity: WARNING
+  languages: [go]

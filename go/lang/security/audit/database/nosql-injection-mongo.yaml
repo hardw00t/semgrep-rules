@@ -1,0 +1,74 @@
+rules:
+- id: nosql-injection-mongo
+  mode: taint
+  pattern-sources:
+  - label: USER_INPUT
+    patterns:
+    - pattern-either:
+      - pattern: |
+          ($REQ : *http.Request).URL.Query().Get(...)
+      - pattern: |
+          ($REQ : *http.Request).FormValue(...)
+      - pattern: |
+          ($REQ : *http.Request).PostFormValue(...)
+      - pattern: |
+          ($REQ : http.Request).URL.Query().Get(...)
+      - pattern: |
+          ($REQ : http.Request).FormValue(...)
+      - pattern: |
+          ($REQ : http.Request).PostFormValue(...)
+  pattern-sinks:
+  - patterns:
+    - pattern-either:
+      - pattern: |
+          $COL.Find($QUERY, ...)
+      - pattern: |
+          $COL.FindOne($CTX, $QUERY, ...)
+      - pattern: |
+          $COL.UpdateOne($CTX, $QUERY, ...)
+      - pattern: |
+          $COL.UpdateMany($CTX, $QUERY, ...)
+      - pattern: |
+          $COL.DeleteOne($CTX, $QUERY, ...)
+      - pattern: |
+          $COL.DeleteMany($CTX, $QUERY, ...)
+      - pattern: |
+          $COL.CountDocuments($CTX, $QUERY, ...)
+      - pattern: |
+          bson.M{..., $KEY: $VALUE, ...}
+      - pattern: |
+          bson.D{{..., $KEY, $VALUE, ...}}
+    - focus-metavariable:
+      - $QUERY
+      - $VALUE
+  message: >-
+    Detected potential NoSQL injection vulnerability in MongoDB query. User input
+    is being used to construct a MongoDB query without proper sanitization. This
+    could allow an attacker to manipulate the query logic, bypass authentication,
+    or access unauthorized data. Use parameterized queries with bson.M or bson.D
+    with properly typed values. Avoid directly interpolating user input into queries.
+    Validate and sanitize all user input before using it in database operations.
+  metadata:
+    cwe:
+    - "CWE-943: Improper Neutralization of Special Elements in Data Query Logic"
+    - "CWE-89: Improper Neutralization of Special Elements used in an SQL Command ('SQL Injection')"
+    owasp:
+    - A03:2021 - Injection
+    references:
+    - https://owasp.org/www-community/attacks/NoSQL_Injection
+    - https://cheatsheetseries.owasp.org/cheatsheets/Injection_Prevention_Cheat_Sheet.html
+    - https://www.mongodb.com/docs/drivers/go/current/fundamentals/bson/
+    category: security
+    technology:
+    - go
+    - mongodb
+    confidence: MEDIUM
+    subcategory:
+    - vuln
+    likelihood: MEDIUM
+    impact: HIGH
+    cwe2021-top25: true
+  severity: WARNING
+  languages: [go]
+  options:
+    interfile: true

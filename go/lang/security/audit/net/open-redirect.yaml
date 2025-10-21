@@ -1,0 +1,52 @@
+rules:
+- id: open-redirect
+  mode: taint
+  pattern-sources:
+  - label: USER_INPUT
+    patterns:
+    - pattern-either:
+      - pattern: |
+          ($REQ : *http.Request).URL.Query().Get(...)
+      - pattern: |
+          ($REQ : *http.Request).FormValue(...)
+      - pattern: |
+          ($REQ : *http.Request).PostFormValue(...)
+      - pattern: |
+          ($REQ : http.Request).URL.Query().Get(...)
+      - pattern: |
+          ($REQ : http.Request).FormValue(...)
+      - pattern: |
+          ($REQ : http.Request).PostFormValue(...)
+  pattern-sinks:
+  - patterns:
+    - pattern-either:
+      - pattern: |
+          ($W : http.ResponseWriter).Header().Set("Location", $URL)
+      - pattern: |
+          http.Redirect($W, $REQ, $URL, ...)
+    - focus-metavariable: $URL
+  message: >-
+    Detected a potential open redirect vulnerability. The redirect URL is constructed
+    from user-controlled input without validation. This could allow an attacker to
+    redirect users to malicious websites for phishing attacks. Always validate redirect
+    URLs against an allowlist of trusted domains before redirecting users.
+  metadata:
+    cwe:
+    - "CWE-601: URL Redirection to Untrusted Site ('Open Redirect')"
+    owasp:
+    - A01:2021 - Broken Access Control
+    references:
+    - https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html
+    - https://cwe.mitre.org/data/definitions/601.html
+    category: security
+    technology:
+    - go
+    confidence: HIGH
+    subcategory:
+    - vuln
+    likelihood: MEDIUM
+    impact: MEDIUM
+  severity: WARNING
+  languages: [go]
+  options:
+    interfile: true
